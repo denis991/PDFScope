@@ -63,7 +63,7 @@ A signature field is not proof that a document is trusted or legally valid. Like
 
 ## Project status
 
-<badge color="warning">Documentation-first</badge>
+**Status: documentation-first.**
 
 The repository currently contains product and architecture documentation, but no PDF parser, package manifest, executable command, or automated test suite.
 
