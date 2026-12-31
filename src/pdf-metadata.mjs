@@ -1,11 +1,11 @@
 function decodeLiteral(value) {
   return value
-    .replace(/\\\\([nrtbf()\\\\])/g, (_, char) => ({
-      n: "\\n", r: "\\r", t: "\\t", b: "\\b", f: "\\f",
-      "(": "(", ")": ")", "\\\\": "\\\\"
+    .replace(/\\([nrtbf()\\])/g, (_, char) => ({
+      n: "\n", r: "\r", t: "\t", b: "\b", f: "\f",
+      "(": "(", ")": ")", "\\": "\\"
     })[char] ?? char)
-    .replace(/\\\\([0-7]{1,3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)))
-    .replace(/\\\\\r?\n/g, "");
+    .replace(/\\([0-7]{1,3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)))
+    .replace(/\\\r?\n/g, "");
 }
 
 function decodeHex(value) {
@@ -14,20 +14,25 @@ function decodeHex(value) {
   if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
     const words = [];
     for (let index = 2; index + 1 < bytes.length; index += 2) words.push(bytes.readUInt16BE(index));
-    return String.fromCharCode(...words);
+    return words.map(code => String.fromCharCode(code)).join("");
   }
   return bytes.toString("latin1");
 }
 
 export function extractPdfString(source, key) {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\\\$&");
-  const literal = new RegExp(`/\\${escaped}\\s*\\(((?:\\\\.|[^\\\\)])*)\\)`, "s").exec(source);
-  if (literal) return decodeLiteral(literal[1]);
-  const hex = new RegExp(`/\\${escaped}\\s*<([0-9A-Fa-f\\s]+)>`).exec(source);
-  return hex ? decodeHex(hex[1]) : null;
+  const name = String(key);
+  const literalPattern = new RegExp("/" + name + "\\s*\\(((?:\\\\.|[^\\\\)])*)\\)", "s");
+  const literal = literalPattern.exec(source);
+  if (literal) return decodeLiteral(literal[1].slice(0, 16384));
+  const hexPattern = new RegExp("/" + name + "\\s*<([0-9A-Fa-f\\s]+)>");
+  const hex = hexPattern.exec(source);
+  return hex ? decodeHex(hex[1].slice(0, 32768)) : null;
 }
 
 export function extractMetadata(source) {
   const fields = ["Title", "Author", "Subject", "Creator", "Producer", "CreationDate", "ModDate"];
-  return Object.fromEntries(fields.map(field => [field[0].toLowerCase() + field.slice(1), extractPdfString(source, field)]).filter(([, value]) => value !== null));
+  return Object.fromEntries(
+    fields.map(field => [field[0].toLowerCase() + field.slice(1), extractPdfString(source, field)])
+      .filter(([, value]) => value !== null)
+  );
 }

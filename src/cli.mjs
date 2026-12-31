@@ -27,7 +27,7 @@ async function main(args) {
   const outIndex = args.indexOf("--out");
   if (outIndex >= 0) {
     if (!args[outIndex + 1]) throw new Error("--out needs a file path");
-    await writeFile(args[outIndex + 1], output, { encoding: "utf8", mode: "0o600" });
+    await writeFile(args[outIndex + 1], output, { encoding: "utf8", mode: 0o600 });
   } else process.stdout.write(output);
 }
 

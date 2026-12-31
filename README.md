@@ -3,122 +3,60 @@
 
   # PDFScope
 
-  **Look beyond the page. Understand what a PDF contains.**
+  **Inspect PDF bytes locally. Understand the structure and limitations.**
 
-  A local-first toolkit for inspecting PDF metadata, page properties, embedded resources, annotations, attachments, and signature evidence.
+  A bounded Node.js inspector for basic metadata, page, resource, and document-feature indicators.
 
-  [English](README.md) · Translations planned: Русский · Español · 한국어 · 日本語 · 中文
-
-  [![Project brief](https://img.shields.io/badge/Explore-Product%20brief-e99aab?style=for-the-badge&labelColor=131619)](docs/PRODUCT.md)
-  [![MIT License](https://img.shields.io/badge/License-MIT-4e49ff?style=for-the-badge&labelColor=131619)](LICENSE)
-  ![Status](https://img.shields.io/badge/Stage-Design%20phase-687782?style=for-the-badge&labelColor=131619)
-
-  ![PDF inspection](https://img.shields.io/badge/PDF-Inspection-e99aab)
-  ![Document structure](https://img.shields.io/badge/Document-Structure-e99aab)
-  ![Local first](https://img.shields.io/badge/Processing-Local%20first-e99aab)
+  [Product brief](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 </div>
 
-![PDFScope planned workflow](docs/images/pdfscope-workflow.svg)
+## Implemented in the first MVP
 
-<p align="center"><sub>Product workflow concept — not a screenshot of a running application.</sub></p>
-
-## What you get
-
-| Document | Resources | Integrity |
-| --- | --- | --- |
-| Read metadata and page-level properties that are not obvious from the rendered page. | Inventory supported fonts, images, annotations, form fields, and attachments. | Inspect signature fields and report the evidence available for dedicated validation. |
-
-PDFScope is designed for developers and document teams who need to understand a PDF's internal structure without uploading it to a hosted service.
-
-- **Metadata inspection** covers document properties such as title, author, dates, and producer when they are present.
-- **Page inspection** reports page count, dimensions, rotation, and other supported properties.
-- **Resource inventory** identifies embedded fonts, images, annotations, form fields, and attachments.
-- **Signature reporting** exposes signature fields and available cryptographic validation data.
-- **Structured output** makes inspection results suitable for later analysis and tooling.
-
-## How it works
-
-1. **Select a local PDF** and validate the input.
-2. **Parse the file** through an adapter that isolates the selected PDF library.
-3. **Collect supported properties** from the document, pages, and embedded resources.
-4. **Report limitations** when the parser encounters unsupported or malformed structures.
-5. **Export the result** without uploading the document.
-
-The parser adapter should keep library-specific behavior out of the domain model. This makes it possible to review or replace the parser without rewriting the report logic.
+- Local-only file inspection with regular-file checks and symlink rejection.
+- 20 MiB default size limit, configurable up to 100 MiB, enforced while reading.
+- PDF header and version validation.
+- Basic Info dictionary extraction for title, author, subject, creator, producer, and dates.
+- Literal scans for page objects, object count, MediaBox dimensions, fonts, image XObjects, annotations, AcroForm, embedded-file indicators, JavaScript indicators, signatures, metadata streams, and encryption.
+- JSON and Markdown reports with warnings and explicit parsing limitations.
+- Unit tests using synthetic PDF fixtures and temporary local files.
 
 ## Quick start
 
-PDFScope is in the design phase. There is no parser-backed executable, package manifest, or inspection command in the repository yet.
-
-To explore the project:
+Requirements: Node.js 22 or newer. No runtime dependencies are required.
 
 ```bash
 git clone https://github.com/denis991/PDFScope.git
 cd PDFScope
+npm test
+npm run check
 ```
 
-| Command | What it does |
-| --- | --- |
-| `git clone` | Downloads the product and architecture documentation. |
-| `cd PDFScope` | Opens the repository locally. |
+Inspect a local file:
 
-The first implementation milestone is local metadata and page-property inspection with input and resource limits. A real sample command will be added after the parser and output format are selected.
-
-## Security, signatures, and compliance
-
-PDF files are untrusted input. The implementation must enforce file-size, object-count, memory, and processing-time limits. It must not execute embedded scripts or launch external content. Processing remains local by default, and extracted attachments are not written unless explicitly requested.
-
-A signature field does not prove that a document is trusted or legally valid. Metadata inspection alone also cannot establish PDF/A or PDF/UA conformance; those checks require dedicated validators and a clearly stated validation scope.
-
-## Develop
-
-The proposed architecture separates parsing, inventory, validation, and reporting:
-
-| Component | Responsibility |
-| --- | --- |
-| Input validation | Check the local input and enforce file and resource limits. |
-| Parser adapter | Isolate the selected PDF library behind a stable interface. |
-| Inventory modules | Extract metadata, page properties, fonts, images, annotations, forms, and attachments. |
-| Signature module | Report signature fields and available cryptographic evidence. |
-| Compliance adapters | Integrate dedicated PDF/A or PDF/UA validators when selected. |
-| Reporters | Produce structured and readable inspection results. |
-
-Current repository layout:
-
-```text
-PDFScope/
-├── README.md
-├── LICENSE
-├── docs/
-│   ├── images/
-│   │   ├── pdfscope-mark.svg
-│   │   └── pdfscope-workflow.svg
-│   ├── README.md
-│   ├── PRODUCT.md
-│   ├── ARCHITECTURE.md
-│   └── DEVELOPMENT.md
-└── src/
-    └── .gitkeep
+```bash
+node src/cli.mjs inspect ./sample.pdf
+node src/cli.mjs inspect ./sample.pdf --format md --out report.md
+node src/cli.mjs inspect ./sample.pdf --max-bytes 52428800
 ```
 
-Parser selection, supported PDF versions, and validation semantics should be recorded before they become public compatibility promises.
+## Important parser limitations
 
-## Project boundaries
+This first version performs bounded literal-object inspection, not complete PDF parsing. Compressed object streams can hide pages and resources from literal scans. Page counts and resource totals may therefore be incomplete for modern or object-stream-heavy documents.
 
-PDFScope is an inspection tool, not a PDF editor or converter. It will not claim legal signature validity or PDF/A and PDF/UA conformance from metadata alone, and it will not upload documents by default.
+PDFScope does not:
+- execute embedded JavaScript;
+- extract or write attachments;
+- decrypt encrypted PDFs;
+- verify digital signatures or trust chains;
+- establish PDF/A or PDF/UA conformance;
+- upload the input document to any service.
 
-## Documentation
+The presence of a signature field is not proof of a valid or trusted signature. Use a dedicated parser and validator for deeper analysis.
 
-- [Product brief and MVP](docs/PRODUCT.md)
-- [Project roadmap](docs/ROADMAP.md)
-- [Architecture proposal](docs/ARCHITECTURE.md)
-- [Development guide](docs/DEVELOPMENT.md)
-- [Documentation index](docs/README.md)
+## Development
 
-## Contributing
-
-Useful contributions include representative public-domain PDF fixtures, parser-compatibility notes, and reproducible inspection results. Do not attach private documents or sensitive document contents to issues. Describe the document characteristics and the checks you performed instead.
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for runtime, tests, and resource boundaries.
 
 ## License
 
-PDFScope is released under the [MIT License](LICENSE).
+MIT. See [LICENSE](LICENSE).
