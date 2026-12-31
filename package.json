@@ -1,0 +1,13 @@
+{
+  "name": "@denis991/pdfscope",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Bounded, local-only PDF metadata and structure inspection.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/pdf-inspector.mjs && node --check src/pdf-file.mjs && node --check src/report.mjs && node --check src/cli.mjs"
+  },
+  "license": "MIT"
+}
