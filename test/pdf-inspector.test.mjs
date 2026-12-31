@@ -40,7 +40,7 @@ test("extracts PDF version, metadata, page and resource indicators", () => {
 
 test("rejects malformed, non-PDF and oversized buffers", () => {
   assert.throws(() => inspectPdfBuffer(Buffer.from("not a pdf")), /PDF header/);
-  assert.throws(() => inspectPdfBuffer(pdf, { maxBytes: 1024 }), /limit/);
+  assert.throws(() => inspectPdfBuffer(Buffer.concat([pdf, Buffer.alloc(1024)]), { maxBytes: 1024 }), /exceeds the configured/);
   assert.throws(() => inspectPdfBuffer("text"), /Buffer/);
 });
 
